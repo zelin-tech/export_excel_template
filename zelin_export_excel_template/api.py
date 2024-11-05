@@ -31,7 +31,8 @@ def export_data(doc, template_file, template_name='', language=None):
         temp_file.save(in_memory_file)
 
         file_bytes = in_memory_file.getvalue()
-        filename = f'{template_name}_{doc.name}.{path[-4:]}'
+        # filename = f'{template_name}_{doc.name}.{path[-4:]}'
+        filename = f'{frappe.db.get_value("Item Variant Attribute", {"parent": doc.item_code, "attribute": "客户简称"}, "attribute_value")}_{doc.item_name}_{doc.sample_size}{frappe.db.get_value("Item", doc.item_code, "stock_uom")}_{doc.batch_no}.{path[-4:]}'
 
         # #转换成pdf
         # if path[-5:] == '.docx':
