@@ -8,3 +8,7 @@ Is Multi Language,多语言
 Export File Name,导出文件名
 "Export file name by in jinja formula,default is {{template_name}}_{{doc.name}}.{{path[-4:]}} template name and docname","默认的导出文件名为{{template_name}}_{{doc.name}}.{{path[-4:]}}，模板名_单据名.文件名后缀，可使用doc，template_name，path(含后缀的文件名)"
 "Export file name incorrect, error message {0}, default filename used instead","导出文件名脚本代码不正确，错误消息：{0}，使用了系统默认导出文件名"
+Export PDF,导出PDF
+"PDF conversion failed. Error output: {0}","PDF转换失败，错误输出：{0}"
+"PDF file not found at expected location: {0}","未在预期位置找到PDF文件：{0}"
+"Export PDF error: {0}","导出PDF错误：{0}"

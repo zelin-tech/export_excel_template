@@ -8,6 +8,7 @@ from openpyxl.drawing.image import Image
 from openpyxl.utils import get_column_letter
 from io import BytesIO
 from copy import copy
+import subprocess
 
 
 logged_error = set()    #避免记录重复错误，超量记录错误
@@ -243,3 +244,85 @@ def get_export_excel_template():
         filters = {'template_file': ['is','set']},
         fields = ['template_name','template_file', 'export_file_name', 'is_multi_language', 'reference_doctype']
     )
+
+@frappe.whitelist()
+def export_pdf(doc, template_file, template_name='', export_file_name='', language=None):
+    try:
+        # 首先生成 Excel/Word 文件
+        if isinstance(doc, str):
+            doc = frappe.get_doc(json.loads(doc))
+
+        bench_path = frappe.utils.get_bench_path()
+        template_file = template_file if template_file[:9] =='/private/' else f"/public{template_file}"
+        path = f"{bench_path}/sites/{frappe.local.site}{template_file}"
+        
+        # 创建临时目录
+        temp_dir = os.path.join(os.path.expanduser('~'), '.temp_pdf_export')
+        os.makedirs(temp_dir, exist_ok=True)
+        
+        try:
+            # 生成源文件（Excel或Word）
+            if path.endswith('.docx'):
+                temp_file = process_docxtpl(path, doc)
+                source_file = os.path.join(temp_dir, 'temp.docx')
+                temp_file.save(source_file)
+            else:
+                temp_file = openpyxl.load_workbook(filename=path)
+                for ws in temp_file.worksheets:
+                    process_worksheet(ws, doc, language, bench_path)
+                source_file = os.path.join(temp_dir, 'temp.xlsx')
+                temp_file.save(source_file)
+            
+            # 使用LibreOffice转换为PDF
+            pdf_file = os.path.join(temp_dir, 'output.pdf')
+            
+            # 使用soffice命令进行转换
+            process = subprocess.run(
+                ['soffice', '--headless', '--convert-to', 'pdf', '--outdir', temp_dir, source_file],
+                capture_output=True,
+                text=True,
+                timeout=30  # 设置超时时间为30秒
+            )
+            
+            if process.returncode != 0:
+                error_msg = f"PDF conversion failed. Error output: {process.stderr}"
+                frappe.log_error(error_msg, "PDF Export Error")
+                raise Exception(error_msg)
+            
+            # 获取生成的PDF文件名（LibreOffice可能会改变输出文件名）
+            pdf_filename = os.path.splitext(os.path.basename(source_file))[0] + '.pdf'
+            pdf_file = os.path.join(temp_dir, pdf_filename)
+            
+            if not os.path.exists(pdf_file):
+                error_msg = f"PDF file not found at expected location: {pdf_file}"
+                frappe.log_error(error_msg, "PDF Export Error")
+                raise Exception(error_msg)
+            
+            # 读取生成的PDF文件
+            with open(pdf_file, 'rb') as f:
+                pdf_content = f.read()
+                
+        finally:
+            # 清理临时文件
+            try:
+                import shutil
+                shutil.rmtree(temp_dir)
+            except Exception as e:
+                frappe.log_error(f"Cleanup error: {str(e)}", "PDF Export Warning")
+
+        # 设置响应
+        filename = f'{template_name}_{doc.name}.pdf'
+        if export_file_name:
+            try:
+                filename = frappe.render_template(export_file_name, {'doc':doc, 'template_name':template_name}) + '.pdf'
+            except Exception as e:
+                frappe.msgprint(_("Export file name incorrect, error message {0}, default filename used instead").format(str(e)))
+
+        frappe.response['filename'] = filename
+        frappe.response['filecontent'] = pdf_content
+        frappe.response['type'] = 'binary'
+        
+    except Exception as e:
+        traceback = frappe.get_traceback(with_context=True)
+        frappe.log_error(f"Export PDF error: {str(e)}\n{traceback}", "PDF Export Error")
+        frappe.msgprint(f"因错误： {str(e)} 单据未能正常导出，请联络管理员查看错误日志(Error Log)了解详情")
