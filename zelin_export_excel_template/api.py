@@ -156,8 +156,8 @@ def add_image(ws, row, column, path, width=0, height=0):
     try:        
         img = Image(path)
         if width and height:
-            img.width = width
-            img.height = height
+            img.width = 200
+            img.height = 200
         column_letter = get_column_letter(column)
         img.anchor = f"{column_letter}{row}"   #'A1'
         ws.add_image(img)
