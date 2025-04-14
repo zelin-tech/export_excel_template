@@ -8,10 +8,18 @@ from openpyxl.drawing.image import Image
 from openpyxl.utils import get_column_letter
 from io import BytesIO
 from copy import copy
+from bs4 import BeautifulSoup
 import subprocess
 
 
 logged_error = set()    #避免记录重复错误，超量记录错误
+
+#替换系统的strip_html函数, 保留换行功能
+def html_to_plain_text(html_content):
+    # 使用BeautifulSoup提取纯文本
+    soup = BeautifulSoup(html_content, "html.parser")
+    plain_text = soup.get_text(separator="\n")  # 保留换行符
+    return plain_text.strip()
     
 @frappe.whitelist()
 def export_data(doc, template_file, template_name='', export_file_name='', language=None):
@@ -138,7 +146,8 @@ def process_worksheet(ws, doc, language=None, bench_path=None):
                             add_image(ws, i, j, path)
                             ws.cell(row=i, column=j).value = ''
                         else:
-                            value = strip_html(value or '').replace('None', '')
+                            # value = strip_html(value or '').replace('None', '')
+                            value = html_to_plain_text(value or '').replace('None', '') #使用自定义函数html_to_plain_text替换系统的strip_html函数,以便保留换行功能.
                             ws.cell(row=i, column=j).value = text if "{{ no such element:" in value else value
                     except:
                         if not text in logged_error and len(logged_error) < 10:
