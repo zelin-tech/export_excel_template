@@ -152,13 +152,22 @@ def process_worksheet(ws, doc, language=None, bench_path=None):
                 rows, row =[], frappe._dict()            
             i += 1                
 
-def add_image(ws, row, column, path, width=0, height=0):
+def add_image(ws, row, column, path, width=0, height=0, scale=1.0):
     try:        
-        img = Image(path)
+        img = Image(path) 
         if width and height:
             img.width = width
             img.height = height
+        #缩放图片尺寸以便适应单元格尺寸
         column_letter = get_column_letter(column)
+        row_height = ws.row_dimensions[row].height
+        col_width = ws.column_dimensions[column_letter].width
+        col_width_pt = col_width * 5.25
+        width_ratio = (col_width_pt * scale) / img.width
+        height_ratio = (row_height * scale) / img.height
+        resize_ratio = min(width_ratio, height_ratio)
+        img.width *= resize_ratio
+        img.height *= resize_ratio        
         img.anchor = f"{column_letter}{row}"   #'A1'
         ws.add_image(img)
     except:
