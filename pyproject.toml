@@ -8,7 +8,7 @@ requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    "docxtpl~=0.18.0" # Installed and managed by bench.
+    "docform>=1.1.0" # Installed and managed by bench.
 ]
 
 [build-system]

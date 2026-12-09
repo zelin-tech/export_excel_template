@@ -95,7 +95,7 @@ def docx_to_pdf(docx_bytes):
     return pdf_bytes
 
 def process_docxtpl(template_file_name, doc, language=None, bench_path=None):
-    from docxtpl import DocxTemplate
+    from docform import DocxTemplate
 
     tpl = DocxTemplate(template_file_name)
     #模板中支持{{字段名}} 或 {{doc.字段名}} 访问字段变量值
